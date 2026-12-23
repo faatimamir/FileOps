@@ -8,13 +8,26 @@ from fileops import FileOps
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(prog="fileops", description="Inspect and extract files.")
+    parser = argparse.ArgumentParser(prog="fileops", description="Inspect and process files.")
     subparsers = parser.add_subparsers(dest="command", required=True)
+
     inspect_parser = subparsers.add_parser("inspect", help="Show basic file information.")
     inspect_parser.add_argument("path")
+
     extract_parser = subparsers.add_parser("extract", help="Extract file contents.")
     extract_parser.add_argument("path")
     extract_parser.add_argument("--output", "-o")
+
+    batch_parser = subparsers.add_parser("batch", help="Process files in a directory.")
+    batch_parser.add_argument("path")
+    batch_parser.add_argument("--recursive", action="store_true")
+    batch_parser.add_argument("--pattern", default="*")
+
+    convert_parser = subparsers.add_parser("convert", help="Convert a supported file.")
+    convert_parser.add_argument("source")
+    convert_parser.add_argument("destination")
+    convert_parser.add_argument("--overwrite", action="store_true")
+
     args = parser.parse_args()
     ops = FileOps()
     try:
@@ -23,6 +36,21 @@ def main() -> None:
             print(json.dumps({"filename": info.filename, "format": info.format,
                               "mime_type": info.mime_type, "size": info.size}, indent=2))
             return
+        if args.command == "batch":
+            batch = ops.load_many([args.path], recursive=args.recursive, pattern=args.pattern)
+            print(json.dumps({
+                "succeeded": batch.succeeded,
+                "failed": batch.failed,
+                "results": [item.to_dict() for item in batch.results],
+                "errors": [{"path": str(item.path), "type": item.error_type,
+                            "message": item.message} for item in batch.errors],
+            }, ensure_ascii=False, indent=2, default=str))
+            return
+        if args.command == "convert":
+            output = ops.convert(args.source, args.destination, overwrite=args.overwrite)
+            print(output)
+            return
+
         result = ops.load(args.path)
         output = json.dumps(result.to_dict(), ensure_ascii=False, indent=2, default=str)
         if args.output:
