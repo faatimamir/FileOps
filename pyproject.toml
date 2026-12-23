@@ -1,0 +1,37 @@
+[build-system]
+requires = ["hatchling>=1.24"]
+build-backend = "hatchling.build"
+
+[project]
+name = "fileops"
+version = "0.1.0"
+description = "A unified Python toolkit for detecting, reading, extracting, and processing files."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Fatima Mir" }]
+keywords = ["file-processing", "document-processing", "data-extraction", "csv", "excel", "pdf", "python"]
+classifiers = ["Development Status :: 3 - Alpha", "Programming Language :: Python :: 3", "Programming Language :: Python :: 3.10", "Programming Language :: Python :: 3.11", "Programming Language :: Python :: 3.12", "Programming Language :: Python :: 3.13", "Topic :: Software Development :: Libraries :: Python Modules"]
+dependencies = []
+
+[project.optional-dependencies]
+excel = ["openpyxl>=3.1"]
+pdf = ["pymupdf>=1.24"]
+word = ["python-docx>=1.1"]
+powerpoint = ["python-pptx>=0.6"]
+yaml = ["PyYAML>=6.0"]
+all = ["openpyxl>=3.1", "pymupdf>=1.24", "python-docx>=1.1", "python-pptx>=0.6", "PyYAML>=6.0"]
+dev = ["pytest>=8.0", "build>=1.2", "ruff>=0.5"]
+
+[project.scripts]
+fileops = "fileops.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/fileops"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
