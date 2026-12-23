@@ -14,7 +14,7 @@ def _openpyxl():
 
 
 def read_excel(path: str | Path, *, sheet_name: str | None = None) -> dict[str, list[dict[str, Any]]] | list[dict[str, Any]]:
-    """Read workbook sheets as lists of dictionaries using the first row as headers."""
+    """Read workbook sheets as records, using the first row as column headers."""
     openpyxl = _openpyxl()
     workbook = openpyxl.load_workbook(path, read_only=True, data_only=True)
     try:
@@ -74,18 +74,29 @@ def clean_rows(rows: Iterable[Mapping[str, Any]], *, strip_strings: bool = True,
     return cleaned
 
 
-def filter_rows(rows: Iterable[Mapping[str, Any]], predicate: Callable[[Mapping[str, Any]], bool]) -> list[dict[str, Any]]:
+def filter_rows(rows: Iterable[Mapping[str, Any]],
+                predicate: Callable[[Mapping[str, Any]], bool]) -> list[dict[str, Any]]:
     """Return copies of rows that satisfy a caller-supplied predicate."""
     return [dict(row) for row in rows if predicate(row)]
 
 
 def compare_rows(left: Iterable[Mapping[str, Any]], right: Iterable[Mapping[str, Any]],
                  *, key: str) -> dict[str, list[dict[str, Any]]]:
-    """Compare two datasets by a unique key and return added, removed and changed rows."""
-    left_map = {row[key]: dict(row) for row in left}
-    right_map = {row[key]: dict(row) for row in right}
-    if len(left_map) != len(list(left_map.keys())):
-        raise ValueError(f"Duplicate key values found for {key!r}.")
+    """Compare datasets by a unique key and return added, removed and changed rows."""
+    left_rows, right_rows = [dict(row) for row in left], [dict(row) for row in right]
+    left_map, right_map = {}, {}
+    for row in left_rows:
+        if key not in row:
+            raise KeyError(f"Missing comparison key {key!r} in left dataset.")
+        if row[key] in left_map:
+            raise ValueError(f"Duplicate key value {row[key]!r} in left dataset.")
+        left_map[row[key]] = row
+    for row in right_rows:
+        if key not in row:
+            raise KeyError(f"Missing comparison key {key!r} in right dataset.")
+        if row[key] in right_map:
+            raise ValueError(f"Duplicate key value {row[key]!r} in right dataset.")
+        right_map[row[key]] = row
     added = [right_map[k] for k in right_map.keys() - left_map.keys()]
     removed = [left_map[k] for k in left_map.keys() - right_map.keys()]
     changed = [{"key": k, "before": left_map[k], "after": right_map[k]}
