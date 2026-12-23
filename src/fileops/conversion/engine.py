@@ -10,13 +10,41 @@ from typing import Any
 def _records(data: Any) -> list[dict[str, Any]]:
     if isinstance(data, list) and all(isinstance(item, dict) for item in data):
         return data
+    if isinstance(data, dict) and data and all(
+        isinstance(value, list) and all(isinstance(row, dict) for row in value)
+        for value in data.values()
+    ):
+        if len(data) != 1:
+            raise ValueError("Choose a single worksheet before converting a multi-sheet workbook to CSV.")
+        return next(iter(data.values()))
     if isinstance(data, dict):
         return [{"key": key, "value": value} for key, value in data.items()]
     raise ValueError("This conversion requires a list of objects or a JSON object.")
 
 
+def _xml_to_data(path: Path) -> Any:
+    root = ET.parse(path).getroot()
+
+    def node_value(node: ET.Element) -> Any:
+        children = list(node)
+        if not children:
+            return node.text or ""
+        result = {}
+        for child in children:
+            value = node_value(child)
+            if child.tag in result:
+                if not isinstance(result[child.tag], list):
+                    result[child.tag] = [result[child.tag]]
+                result[child.tag].append(value)
+            else:
+                result[child.tag] = value
+        return result
+
+    return {root.tag: node_value(root)}
+
+
 def convert_file(source: str | Path, destination: str | Path, *, overwrite: bool = False) -> Path:
-    """Convert supported structured/text formats based on source and destination extensions."""
+    """Convert supported text and structured formats using their file extensions."""
     from fileops import FileOps
 
     source_path, target_path = Path(source), Path(destination)
@@ -24,12 +52,14 @@ def convert_file(source: str | Path, destination: str | Path, *, overwrite: bool
         raise FileNotFoundError(source_path)
     if target_path.exists() and not overwrite:
         raise FileExistsError(f"Destination already exists: {target_path}")
-    source_ext, target_ext = source_path.suffix.lower(), target_path.suffix.lower()
+    target_ext = target_path.suffix.lower()
     result = FileOps().load(source_path)
     target_path.parent.mkdir(parents=True, exist_ok=True)
 
     if target_ext == ".json":
-        payload = result.data if result.data is not None else {"text": result.text}
+        payload = _xml_to_data(source_path) if source_path.suffix.lower() == ".xml" else (
+            result.data if result.data is not None else {"text": result.text}
+        )
         target_path.write_text(json.dumps(payload, ensure_ascii=False, indent=2, default=str), encoding="utf-8")
     elif target_ext == ".jsonl":
         rows = result.data if isinstance(result.data, list) else _records(result.data)
@@ -57,7 +87,8 @@ def convert_file(source: str | Path, destination: str | Path, *, overwrite: bool
                     record.text = str(item)
         elif isinstance(payload, dict):
             for key, value in payload.items():
-                ET.SubElement(root, str(key)).text = str(value)
+                ET.SubElement(root, str(key)).text = json.dumps(value, ensure_ascii=False, default=str) \
+                    if isinstance(value, (dict, list)) else str(value)
         else:
             root.text = str(payload)
         ET.ElementTree(root).write(target_path, encoding="utf-8", xml_declaration=True)
