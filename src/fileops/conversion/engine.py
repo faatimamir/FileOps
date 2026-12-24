@@ -15,7 +15,7 @@ def _optional_import(module: str, extra: str, package: str) -> Any:
     try:
         return __import__(module)
     except ImportError as exc:
-        raise ImportError(f"This conversion requires {package}. Reinstall with: pip install --upgrade fileops{extra}]'") from exc
+        raise ImportError(f"FileOps is missing its required {package} dependency. Reinstall with: pip install --upgrade fileops") from exc
 
 
 def _records(data: Any) -> list[dict[str, Any]]:
@@ -185,7 +185,7 @@ def _write_parquet(data: Any, destination: Path) -> None:
         import pyarrow as pa
         import pyarrow.parquet as pq
     except ImportError as exc:
-        raise ImportError("Parquet conversion requires PyArrow. Install with: pip install 'fileops[parquet]'") from exc
+        raise ImportError("FileOps is missing its required PyArrow dependency. Reinstall with: pip install --upgrade fileops") from exc
     pq.write_table(pa.Table.from_pylist(_records(data)), destination)
 
 
