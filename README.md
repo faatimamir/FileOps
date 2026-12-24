@@ -194,3 +194,52 @@ def uppercase(source, destination):
 
 ConversionPipeline([uppercase]).run("input.txt", "output.txt")
 ~~~
+
+
+## File intelligence and upload validation
+
+The intelligence module checks file contents instead of trusting the filename alone. It provides signature-based type detection, extension/MIME mismatch warnings, basic corruption and truncation checks, SHA-256 duplicate detection, filesystem metadata, text encoding guesses, JSON Schema validation, custom validation rules, file comparisons and JSON processing reports.
+
+~~~python
+from fileops import (
+    detect_file_type, validate_file, find_duplicates,
+    compare_files, processing_report,
+)
+
+# Inspect the actual content type and compare it with the extension.
+print(detect_file_type("incoming/report.pdf"))
+
+# Validate before passing an upload to the rest of your application.
+result = validate_file("incoming/upload.pdf", max_size_bytes=10_000_000)
+if not result["valid"]:
+    print("Reject upload:", result["problems"])
+
+# Optional JSON Schema validation.
+schema = {
+    "type": "object",
+    "required": ["name", "email"],
+    "properties": {
+        "name": {"type": "string"},
+        "email": {"type": "string", "format": "email"},
+    },
+}
+result = validate_file("incoming/user.json", json_schema=schema)
+
+# Custom rules receive the path and basic inspection information.
+result = validate_file(
+    "incoming/upload.txt",
+    rules=[lambda path, info: "Unexpected file size" if path.stat().st_size > 500_000 else True],
+)
+
+print(find_duplicates(["a.pdf", "copy.pdf", "data.csv"]))
+print(compare_files("old.json", "new.json"))
+report = processing_report(["incoming/a.pdf", "incoming/b.json"])
+~~~
+
+Install JSON Schema support with pip install fileops[schema]. The CLI can create a report:
+
+~~~bash
+fileops audit incoming/* --output upload-report.json --max-size 10000000
+~~~
+
+These checks help an application reject mismatched, malformed, truncated, oversized or duplicate uploads before parsing or indexing them. They are validation signals, not a malware scanner or a guarantee that a file is safe. Keep size limits, authentication, isolated parsing, timeouts and malware scanning where your threat model requires them.
