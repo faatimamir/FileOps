@@ -167,7 +167,7 @@ ops.convert("workbook.xlsx", "sales.parquet", sheet_name="Sales")
 ops.convert("document.docx", "document.pdf")
 ~~~
 
-Install optional dependencies with pip install fileops[conversion,parquet,all]. DOCX/PPTX to PDF additionally requires LibreOffice installed and available as libreoffice or soffice on PATH.
+Install optional dependencies with `pip install "fileops[conversion,parquet,all]"`. DOCX/PPTX to PDF additionally requires LibreOffice installed and available as libreoffice or soffice on PATH.
 
 Combine multiple inputs into one output while preserving source filenames:
 
