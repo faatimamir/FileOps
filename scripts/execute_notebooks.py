@@ -12,7 +12,7 @@ from pathlib import Path
 import nbformat
 from nbclient import NotebookClient
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[1]
 COOKBOOKS = ROOT / "cookbooks"
 
 
@@ -31,6 +31,7 @@ def install_colab_stub() -> None:
 
 def main() -> None:
     install_colab_stub()
+    Path("/content").mkdir(exist_ok=True)
     notebooks = sorted(COOKBOOKS.glob("*.ipynb"))
     if not notebooks:
         raise SystemExit("No cookbook notebooks found.")
