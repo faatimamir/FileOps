@@ -297,3 +297,51 @@ def normalize(source, destination):
 result = ProcessingPipeline([normalize]).run("raw.txt", "clean.txt")
 print(result.succeeded, result.steps)
 ~~~
+
+## Upload security integrations
+
+Call FileOps after streaming the request to a server-generated temporary file and
+before saving it as an accepted document, parsing it, or sending it to a RAG index.
+The examples are standalone reference implementations:
+
+- [FastAPI upload endpoint](examples/fastapi_upload.py)
+- [Django upload view](examples/django_upload.py)
+- [Chatbot/RAG upload endpoint](examples/chatbot_upload.py)
+
+A minimal validation policy:
+
+~~~python
+from fileops import inspect_upload
+
+report = inspect_upload(
+    staged_path,
+    max_size_bytes=20 * 1024 * 1024,
+    allowed_extensions={".pdf", ".docx", ".xlsx", ".csv", ".txt", ".json"},
+    reject_mime_mismatch=True,
+    check_integrity=True,
+    scan_clamav=True,  # requires ClamAV's clamscan executable on the host
+)
+if not report["valid"]:
+    reject_upload(report["problems"])
+~~~
+
+inspect_upload checks the actual file signature against its extension, optional
+extension allow-lists, filename MIME mismatches, format-level corruption/truncation,
+and ZIP expansion limits. It also rejects encrypted ZIP entries, unsafe archive
+paths, archive symlink entries and oversized members. Selected active-content
+markers are reported as warnings for review. ClamAV is optional; when requested,
+a missing scanner, detection, or scan error fails closed.
+
+**Deployment requirements:** enforce request-body limits at the reverse proxy and
+application server as well as in the endpoint; stream uploads rather than reading
+the entire body into memory; use server-generated storage names; keep quarantine
+and accepted storage outside the web root; and parse documents in isolated workers
+with CPU, memory, time and filesystem limits. Re-check user/session authorization
+before associating an accepted file with a chatbot conversation. Do not trust
+client-provided filenames or MIME headers.
+
+These checks reduce malformed and risky uploads, but do not prove that a file is
+safe. Signature checks can be bypassed by polyglot files, active-content heuristics
+are incomplete, and antivirus scanning depends on the scanner and its definitions.
+FileOps is not a malware sandbox or an antivirus replacement.
+
