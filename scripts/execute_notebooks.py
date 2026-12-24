@@ -5,6 +5,7 @@ file pickers/downloads are stubbed so non-interactive examples can run in CI.
 """
 from __future__ import annotations
 
+import os
 import sys
 import types
 from pathlib import Path
@@ -30,6 +31,8 @@ def install_colab_stub() -> None:
 
 
 def main() -> None:
+    # Keep the main CI run fast; Office-to-PDF is tested separately where LibreOffice is installed.
+    os.environ["FILEOPS_SKIP_OFFICE_PDF"] = "1"
     install_colab_stub()
     notebooks = sorted(COOKBOOKS.glob("*.ipynb"))
     if not notebooks:
@@ -37,6 +40,10 @@ def main() -> None:
 
     for path in notebooks:
         notebook = nbformat.read(path, as_version=4)
+        # Add stable IDs for current and future nbformat validators.
+        for index, cell in enumerate(notebook.cells):
+            if not cell.get("id"):
+                cell["id"] = f"{path.stem.replace('-', '')}-{index:03d}"
         # CI installs the checked-out package with all extras. Avoid replacing
         # it with the published/default-branch package from inside a notebook.
         for cell in notebook.cells:
