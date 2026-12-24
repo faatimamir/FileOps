@@ -4,7 +4,7 @@
 
 FileOps provides one consistent Python interface for common file workflows. Its supported Python parsers and conversion dependencies are installed with the package, so users do not need to install format-specific libraries separately.
 
-> **Status:** Early development (0.1.0). APIs and supported formats may change before 1.0.
+> **Status:** Alpha (0.1.0). APIs and supported formats may change before 1.0.
 
 ## Installation
 
@@ -24,7 +24,7 @@ The default installation includes Excel, PDF, Word, PowerPoint, YAML, Parquet, M
 
 ## Quick start
 
-\`\`\`python
+```python
 from fileops import FileOps
 
 ops = FileOps()
@@ -48,7 +48,7 @@ ops.convert(
     "records.csv",
     # overwrite=True,  # Uncomment and set to True to replace an existing output.
 )
-\`\`\`
+```
 
 ## Modules
 
@@ -71,14 +71,14 @@ ops.convert(
 - PPTX slide text extraction
 - PDF, Word, and PowerPoint parsers are included in the default installation
 
-\`\`\`python
+```python
 from fileops import extract_pdf_pages, merge_pdfs, split_pdf, rotate_pdf
 
 pages = extract_pdf_pages("report.pdf")
 merge_pdfs(["part-1.pdf", "part-2.pdf"], "combined.pdf")
 split_pdf("report.pdf", "pages/")
 rotate_pdf("report.pdf", "rotated.pdf", degrees=90)
-\`\`\`
+```
 
 ### 3. Spreadsheet and data processing
 
@@ -89,7 +89,7 @@ rotate_pdf("report.pdf", "rotated.pdf", degrees=90)
 - Compare datasets by a unique key (added, removed, and changed rows)
 - Merge CSV files with matching headers
 
-\`\`\`python
+```python
 from fileops import clean_rows, compare_rows, read_excel, write_excel
 
 sheets = read_excel("workbook.xlsx")
@@ -97,17 +97,17 @@ cleaned = clean_rows(sheets["Sheet1"], deduplicate=True)
 write_excel({"Cleaned": cleaned}, "cleaned.xlsx")
 
 changes = compare_rows(old_records, new_records, key="record_id")
-\`\`\`
+```
 
 ### 4. Conversion and transformation
 
-The initial converter supports JSON, JSONL, CSV, TSV, XML, TXT, and Markdown output where the input can be represented by the selected output format. PDF and DOCX can be extracted to text through the unified loader; XLSX can be loaded as sheet records.
+The converter supports JSON, JSONL, CSV, TSV, XML, TXT, Markdown, YAML, XLSX and Parquet workflows where the input can be represented by the selected output format. PDF and DOCX can be extracted to text through the unified loader. DOCX/PPTX to PDF uses LibreOffice.
 
-\`\`\`python
+```python
 ops.convert("records.json", "records.csv")
 ops.convert("source.xml", "source.json")
 ops.convert("report.pdf", "report.txt")
-\`\`\`
+```
 
 Conversion is explicit rather than universal: unsupported or ambiguous conversions raise a clear error. Existing destination files are protected by default (`overwrite=False`). Leave the `overwrite=True` line commented out (or pass `overwrite=False`) to keep an existing destination file. Uncomment it and set `overwrite=True` only when you intentionally want to replace that file.
 
@@ -129,22 +129,22 @@ Legacy binary Office formats (DOC, XLS, PPT), OCR, archive extraction, and audio
 
 ## CLI
 
-\`\`\`bash
+```bash
 fileops inspect report.pdf
 fileops extract report.pdf --output report.json
 fileops batch ./incoming --recursive --pattern "*.pdf"
 fileops convert records.json records.csv
-\`\`\`
+```
 
 ## Development
 
-\`\`\`bash
+```bash
 git clone https://github.com/faatimamir/FileOps.git
 cd FileOps
 python -m venv .venv
 pip install -e ".[dev]"
 pytest
-\`\`\`
+```
 
 ## Security
 
@@ -157,6 +157,7 @@ MIT. See [LICENSE](LICENSE).
 ## Links
 
 - [GitHub repository](https://github.com/faatimamir/FileOps)
+- [PyPI package](https://pypi.org/project/fileops/)
 - [Issues](https://github.com/faatimamir/FileOps/issues)
 
 
