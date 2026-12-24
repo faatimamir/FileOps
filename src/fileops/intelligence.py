@@ -70,7 +70,8 @@ def _sha256(path: Path, chunk_size: int = 1024 * 1024) -> str:
 def detect_encoding(path: str | Path, sample_size: int = 128 * 1024) -> dict[str, Any]:
     """Detect common Unicode encodings; report low-confidence legacy fallback explicitly."""
     file_path = Path(path)
-    raw = file_path.read_bytes()[:sample_size]
+    with file_path.open("rb") as stream:
+        raw = stream.read(sample_size)
     if raw.startswith(codecs.BOM_UTF8):
         return {"encoding": "utf-8-sig", "confidence": "high", "bom": True}
     if raw.startswith(codecs.BOM_UTF16_LE):
@@ -166,11 +167,12 @@ def detect_file_type(path: str | Path) -> dict[str, Any]:
             mime = "text/plain" if actual == "text" else "application/octet-stream"
 
     expected = _EXTENSION_FORMATS.get(extension)
-    mismatch = bool(expected and actual not in {expected, "text"} and not (expected == "ole" and actual == "ole"))
+    plain_text_formats = {".txt", ".md", ".markdown", ".csv", ".tsv", ".yaml", ".yml", ".jsonl"}
+    mismatch = bool(expected and actual != expected and not (actual == "text" and extension in plain_text_formats))
     if expected is None and extension:
         mismatch = True
     guessed_mime, _ = mimetypes.guess_type(file_path.name)
-    mime_mismatch = bool(guessed_mime and mime and guessed_mime != mime)
+    mime_mismatch = bool(actual != "text" and guessed_mime and mime and guessed_mime != mime)
     return {
         "path": str(file_path),
         "extension": extension,
@@ -235,9 +237,16 @@ def _integrity_checks(path: Path, detected: dict[str, Any]) -> list[str]:
                     problems.append(f"Corrupt ZIP member: {bad_member}")
                 if fmt in {"docx", "xlsx", "pptx"} and "[Content_Types].xml" not in archive.namelist():
                     problems.append("Office Open XML content types are missing.")
-        elif fmt == "json":
+        elif fmt == "json" or path.suffix.lower() == ".json":
             json.loads(path.read_text(encoding="utf-8-sig"))
-        elif fmt == "xml":
+        elif path.suffix.lower() == ".jsonl":
+            for line_number, line in enumerate(path.read_text(encoding="utf-8-sig").splitlines(), start=1):
+                if line.strip():
+                    try:
+                        json.loads(line)
+                    except json.JSONDecodeError as exc:
+                        raise ValueError(f"Invalid JSONL record on line {line_number}: {exc.msg}") from exc
+        elif fmt == "xml" or path.suffix.lower() == ".xml":
             ElementTree.parse(path)
         elif fmt == "gz":
             import gzip
