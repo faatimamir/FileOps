@@ -136,10 +136,10 @@ class FileOps:
         return report
 
     def convert(self, source: str | Path, destination: str | Path, *,
-                overwrite: bool = False) -> Path:
-        """Convert between explicitly supported text and structured formats."""
+                overwrite: bool = False, sheet_name: str | None = None) -> Path:
+        """Convert a file; sheet_name selects one worksheet for single-table exports."""
         from fileops.conversion import convert_file
-        return convert_file(source, destination, overwrite=overwrite)
+        return convert_file(source, destination, overwrite=overwrite, sheet_name=sheet_name)
 
     @staticmethod
     def _optional_import(module: str, extra: str, package: str) -> Any:
