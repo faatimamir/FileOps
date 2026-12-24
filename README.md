@@ -152,3 +152,45 @@ MIT. See [LICENSE](LICENSE).
 
 - [GitHub repository](https://github.com/faatimamir/FileOps)
 - [Issues](https://github.com/faatimamir/FileOps/issues)
+
+
+## Extended conversion tools
+
+FileOps also supports Excel to CSV, JSON and Parquet; CSV to Excel and JSON; JSON to XML and YAML; XML to JSON; HTML to Markdown; Markdown to HTML; and DOCX/PPTX to PDF through LibreOffice.
+
+For a multi-sheet Excel workbook, JSON output includes every sheet. CSV and Parquet require a selected sheet:
+
+~~~python
+ops.convert("workbook.xlsx", "all-sheets.json")
+ops.convert("workbook.xlsx", "sales.csv", sheet_name="Sales")
+ops.convert("workbook.xlsx", "sales.parquet", sheet_name="Sales")
+ops.convert("document.docx", "document.pdf")
+~~~
+
+Install optional dependencies with pip install fileops[conversion,parquet,all]. DOCX/PPTX to PDF additionally requires LibreOffice installed and available as libreoffice or soffice on PATH.
+
+Combine multiple inputs into one output while preserving source filenames:
+
+~~~python
+from fileops import combine_files
+
+combine_files(["part1.csv", "part2.csv"], "combined.json")
+combine_files(["chapter1.docx", "chapter2.docx"], "book.md")
+~~~
+
+Supported combined outputs are JSON, JSONL, CSV, TSV, TXT and Markdown.
+
+Custom conversion pipelines can chain built-in extensions or user functions:
+
+~~~python
+from fileops import ConversionPipeline
+
+pipeline = ConversionPipeline([".json", ".csv"])
+pipeline.run("source.json", "output.csv")
+
+def uppercase(source, destination):
+    destination.write_text(source.read_text(encoding="utf-8").upper(), encoding="utf-8")
+    return destination
+
+ConversionPipeline([uppercase]).run("input.txt", "output.txt")
+~~~
