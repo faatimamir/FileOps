@@ -292,12 +292,12 @@ def validate_file(
             try:
                 payload = json.loads(file_path.read_text(encoding="utf-8-sig"))
                 try:
-                    from jsonschema import validate as schema_validate
+                    from jsonschema import FormatChecker, validate as schema_validate
                     from jsonschema.exceptions import ValidationError
                 except ImportError as exc:
                     raise ImportError("JSON Schema validation requires: pip install 'fileops[schema]'") from exc
                 try:
-                    schema_validate(instance=payload, schema=json_schema)
+                    schema_validate(instance=payload, schema=json_schema, format_checker=FormatChecker())
                 except ValidationError as exc:
                     problems.append(f"JSON Schema validation failed: {exc.message}")
             except (ValueError, UnicodeError) as exc:
@@ -319,7 +319,10 @@ def validate_file(
         "valid": not problems,
         "problems": problems,
         "detection": detected,
-        "metadata": extract_metadata(file_path),
+        "metadata": extract_metadata(
+            file_path,
+            include_hash=(max_size_bytes is None or file_path.stat().st_size <= max_size_bytes),
+        ),
         "integrity_checks": "passed" if not any("integrity" in p.lower() or "missing" in p.lower()
                                                  or "corrupt" in p.lower() for p in problems) else "failed",
     }
