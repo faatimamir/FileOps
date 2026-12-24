@@ -9,7 +9,7 @@ def _openpyxl():
     try:
         import openpyxl
     except ImportError as exc:
-        raise ImportError("Excel operations require openpyxl. Install with: pip install 'fileops[excel]'") from exc
+        raise ImportError("FileOps is missing its required openpyxl dependency. Reinstall with: pip install --upgrade fileops") from exc
     return openpyxl
 
 
