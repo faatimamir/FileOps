@@ -43,6 +43,15 @@ def main() -> None:
         for cell in notebook.cells:
             if cell.cell_type == "code" and cell.source.lstrip().startswith("%pip install"):
                 cell.source = "# Dependencies are installed by the CI workflow.\n"
+        bootstrap = nbformat.v4.new_code_cell(
+            "import sys, types\\n"
+            "google = sys.modules.setdefault('google', types.ModuleType('google'))\\n"
+            "colab = types.ModuleType('google.colab')\\n"
+            "colab.files = types.SimpleNamespace(upload=lambda: {}, download=lambda *_a, **_k: None)\\n"
+            "google.colab = colab\\n"
+            "sys.modules['google.colab'] = colab\\n"
+        )
+        notebook.cells.insert(0, bootstrap)
         client = NotebookClient(
             notebook,
             timeout=600,
