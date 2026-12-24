@@ -2,23 +2,25 @@
 
 **A unified Python toolkit for detecting, reading, extracting, validating, transforming, and exporting files.**
 
-FileOps provides one consistent Python interface for common file workflows. Its core stays lightweight; format-specific parsers are installed as optional dependencies.
+FileOps provides one consistent Python interface for common file workflows. Its supported Python parsers and conversion dependencies are installed with the package, so users do not need to install format-specific libraries separately.
 
 > **Status:** Early development (0.1.0). APIs and supported formats may change before 1.0.
 
 ## Installation
 
-Install the core package:
+Install FileOps and its supported Python format dependencies in one command:
 
-\`\`\`bash
+```bash
 pip install fileops
-\`\`\`
+```
 
-Install optional parsers for PDF, Word, Excel, PowerPoint, and YAML:
+For Google Colab or a direct GitHub install:
 
-\`\`\`bash
-pip install "fileops[all]"
-\`\`\`
+```python
+%pip install -q "git+https://github.com/faatimamir/FileOps.git"
+```
+
+The default installation includes Excel, PDF, Word, PowerPoint, YAML, Parquet, Markdown conversion and JSON Schema support. You do not need to install those Python libraries separately. Development tools are available with `pip install -e ".[dev]"`.
 
 ## Quick start
 
@@ -67,7 +69,7 @@ ops.convert(
 - PDF page rotation, including selected pages
 - DOCX paragraph and table extraction
 - PPTX slide text extraction
-- PDF, Word, and PowerPoint parsers are optional
+- PDF, Word, and PowerPoint parsers are included in the default installation
 
 \`\`\`python
 from fileops import extract_pdf_pages, merge_pdfs, split_pdf, rotate_pdf
@@ -117,7 +119,7 @@ Conversion is explicit rather than universal: unsupported or ambiguous conversio
 | JSON, JSONL | Parse structured data |
 | CSV, TSV | Read tabular records |
 | HTML, XML | Extract text; XML can convert to JSON |
-| YAML | Parse with optional PyYAML |
+| YAML | Parse YAML files |
 | PDF | Extract text and page information; merge, split, rotate |
 | DOCX | Extract paragraphs and tables |
 | XLSX | Read and write worksheets |
@@ -140,7 +142,7 @@ fileops convert records.json records.csv
 git clone https://github.com/faatimamir/FileOps.git
 cd FileOps
 python -m venv .venv
-pip install -e ".[dev,all]"
+pip install -e ".[dev]"
 pytest
 \`\`\`
 
@@ -171,7 +173,7 @@ ops.convert("workbook.xlsx", "sales.parquet", sheet_name="Sales")
 ops.convert("document.docx", "document.pdf")
 ~~~
 
-Install optional dependencies with `pip install "fileops[conversion,parquet,all]"`. DOCX/PPTX to PDF additionally requires LibreOffice installed and available as libreoffice or soffice on PATH.
+The Python dependencies for these conversions are included in the default installation. DOCX/PPTX to PDF additionally requires LibreOffice installed and available as libreoffice or soffice on PATH.
 
 Combine multiple inputs into one output while preserving source filenames:
 
@@ -240,7 +242,7 @@ print(compare_files("old.json", "new.json"))
 report = processing_report(["incoming/a.pdf", "incoming/b.json"])
 ~~~
 
-Install JSON Schema support with pip install fileops[schema]. The CLI can create a report:
+JSON Schema support is included in the default installation. The CLI can create a report:
 
 ~~~bash
 fileops audit incoming/* --output upload-report.json --max-size 10000000
