@@ -332,6 +332,11 @@ class ConversionPipeline:
             raise FileExistsError(f"Destination already exists: {target_path}")
         if not self.steps:
             raise ValueError("The conversion pipeline has no steps.")
+        final_step = self.steps[-1]
+        if isinstance(final_step, str):
+            expected = final_step if final_step.startswith(".") else f".{final_step}"
+            if target_path.suffix.lower() != expected.lower():
+                raise ValueError(f"Pipeline ends with {expected}, but destination is {target_path.suffix}.")
 
         with tempfile.TemporaryDirectory(prefix="fileops-pipeline-") as temp:
             current = source_path
