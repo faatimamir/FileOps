@@ -161,7 +161,11 @@ def join_rows(left: Iterable[Mapping[str, Any]], right: Iterable[Mapping[str, An
 
 def group_rows(rows: Iterable[Mapping[str, Any]], *, by: str | Sequence[str],
                aggregations: Mapping[str, str]) -> list[dict[str, Any]]:
-    """Group records and apply count, sum, mean, min or max aggregations."""
+    """Group records and apply count, sum, mean, min or max aggregations.
+
+    Empty strings and whitespace-only strings are treated as missing values.
+    Numeric aggregations ignore missing values and accept numeric strings.
+    """
     keys=[by] if isinstance(by,str) else list(by)
     groups: dict[tuple[Any,...], list[dict[str,Any]]] = {}
     for item in rows:
@@ -173,7 +177,9 @@ def group_rows(rows: Iterable[Mapping[str, Any]], *, by: str | Sequence[str],
     for group_key, members in groups.items():
         item=dict(zip(keys,group_key))
         for column, operation in aggregations.items():
-            values=[row.get(column) for row in members if row.get(column) is not None]
+            values=[row.get(column) for row in members
+                    if row.get(column) is not None
+                    and not (isinstance(row.get(column), str) and not row[column].strip())]
             if operation=="count": value=len(values)
             elif operation in {"sum","mean","min","max"}:
                 try: numbers=[float(x) for x in values]
