@@ -80,3 +80,34 @@ def rotate_pdf(path: str | Path, output: str | Path, *, degrees: int = 90,
         destination.parent.mkdir(parents=True, exist_ok=True)
         document.save(destination)
     return destination
+
+
+def extract_pdf_tables(path: str | Path) -> list[dict[str, object]]:
+    """Extract detected tables page by page using PyMuPDF's table finder."""
+    fitz = _fitz()
+    output = []
+    with fitz.open(path) as document:
+        for page_number, page in enumerate(document, start=1):
+            finder = getattr(page, "find_tables", None)
+            if finder is None:
+                raise RuntimeError("PDF table extraction requires a newer PyMuPDF release with find_tables support.")
+            tables = finder()
+            for table_number, table in enumerate(tables.tables, start=1):
+                output.append({"page": page_number, "table": table_number, "rows": table.extract()})
+    return output
+
+
+def extract_pdf_metadata(path: str | Path) -> dict[str, object]:
+    """Return PDF metadata, page count, page dimensions and hyperlinks."""
+    fitz = _fitz()
+    with fitz.open(path) as document:
+        links = []
+        dimensions = []
+        for page_number, page in enumerate(document, start=1):
+            dimensions.append({"page": page_number, "width": page.rect.width, "height": page.rect.height})
+            for link in page.get_links():
+                uri = link.get("uri")
+                if uri:
+                    links.append({"page": page_number, "uri": uri})
+        return {"metadata": dict(document.metadata or {}), "page_count": len(document),
+                "page_dimensions": dimensions, "links": links, "is_encrypted": document.is_encrypted}

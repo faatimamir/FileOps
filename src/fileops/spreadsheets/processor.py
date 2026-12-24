@@ -128,3 +128,80 @@ def merge_csv_files(inputs: Iterable[str | Path], output: str | Path, *,
                     raise ValueError(f"CSV columns do not match: {path}")
                 writer.writerows(reader)
     return destination
+
+
+def join_rows(left: Iterable[Mapping[str, Any]], right: Iterable[Mapping[str, Any]], *,
+              on: str, how: str = "inner", suffixes: tuple[str, str] = ("_left", "_right")) -> list[dict[str, Any]]:
+    """Join two record collections on a key; supports inner, left, right and outer joins."""
+    if how not in {"inner", "left", "right", "outer"}:
+        raise ValueError("how must be inner, left, right, or outer.")
+    left_rows, right_rows = [dict(x) for x in left], [dict(x) for x in right]
+    index: dict[Any, list[dict[str, Any]]] = {}
+    for row in right_rows:
+        if on not in row: raise KeyError(f"Missing join key {on!r} in right dataset.")
+        index.setdefault(row[on], []).append(row)
+    output=[]; matched=set()
+    for lrow in left_rows:
+        if on not in lrow: raise KeyError(f"Missing join key {on!r} in left dataset.")
+        matches=index.get(lrow[on], [])
+        if matches:
+            matched.add(lrow[on])
+            for rrow in matches:
+                merged={k:(v if k not in rrow or k==on else f"{k}{suffixes[0]}") for k,v in lrow.items()}
+                for key,value in rrow.items():
+                    merged[key if key not in merged or key==on else f"{key}{suffixes[1]}"]=value
+                output.append(merged)
+        elif how in {"left","outer"}: output.append(dict(lrow))
+    if how in {"right","outer"}:
+        for rrow in right_rows:
+            if rrow[on] not in matched:
+                output.append(dict(rrow))
+    return output
+
+
+def group_rows(rows: Iterable[Mapping[str, Any]], *, by: str | Sequence[str],
+               aggregations: Mapping[str, str]) -> list[dict[str, Any]]:
+    """Group records and apply count, sum, mean, min or max aggregations."""
+    keys=[by] if isinstance(by,str) else list(by)
+    groups: dict[tuple[Any,...], list[dict[str,Any]]] = {}
+    for item in rows:
+        row=dict(item)
+        missing=[key for key in keys if key not in row]
+        if missing: raise KeyError(f"Missing group columns: {missing}")
+        groups.setdefault(tuple(row[key] for key in keys),[]).append(row)
+    result=[]
+    for group_key, members in groups.items():
+        item=dict(zip(keys,group_key))
+        for column, operation in aggregations.items():
+            values=[row.get(column) for row in members if row.get(column) is not None]
+            if operation=="count": value=len(values)
+            elif operation in {"sum","mean","min","max"}:
+                try: numbers=[float(x) for x in values]
+                except (TypeError,ValueError) as exc: raise TypeError(f"Column {column!r} is not numeric.") from exc
+                if operation=="sum": value=sum(numbers)
+                elif operation=="mean": value=sum(numbers)/len(numbers) if numbers else None
+                elif operation=="min": value=min(numbers) if numbers else None
+                else: value=max(numbers) if numbers else None
+            else: raise ValueError(f"Unsupported aggregation: {operation}")
+            item[f"{column}_{operation}"]=value
+        result.append(item)
+    return result
+
+
+def profile_rows(rows: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
+    """Return row count, columns, missing-value counts and simple numeric summaries."""
+    records=[dict(row) for row in rows]
+    columns=list(dict.fromkeys(key for row in records for key in row))
+    profile={}
+    for column in columns:
+        values=[row.get(column) for row in records]
+        present=[value for value in values if value not in (None,"")]
+        numeric=[]
+        try: numeric=[float(value) for value in present]
+        except (TypeError,ValueError): pass
+        item={"present":len(present),"missing":len(records)-len(present),
+              "unique":len({repr(value) for value in present})}
+        if present and len(numeric)==len(present):
+            item["numeric"]={"min":min(numeric),"max":max(numeric),"mean":sum(numeric)/len(numeric)}
+        profile[column]=item
+    return {"row_count":len(records),"columns":columns,"profile":profile}

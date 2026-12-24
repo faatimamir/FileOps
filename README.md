@@ -243,3 +243,57 @@ fileops audit incoming/* --output upload-report.json --max-size 10000000
 ~~~
 
 These checks help an application reject mismatched, malformed, truncated, oversized or duplicate uploads before parsing or indexing them. They are validation signals, not a malware scanner or a guarantee that a file is safe. Keep size limits, authentication, isolated parsing, timeouts and malware scanning where your threat model requires them.
+
+
+## Production processing
+
+### Upload inspection
+
+~~~python
+from fileops import inspect_upload
+
+report = inspect_upload(
+    "uploads/incoming.zip",
+    max_size_bytes=20_000_000,
+    max_uncompressed_bytes=100_000_000,
+    scan_clamav=True,  # requires clamscan installed on the host
+)
+if not report["valid"]:
+    raise ValueError(report["problems"])
+~~~
+
+Checks include size, content/extension mismatches, ZIP entry counts, expanded size,
+compression ratios, encrypted entries and archive path traversal names. Selected active
+content markers are reported for review. ClamAV scanning is optional and requires its
+command-line scanner. These checks are defense-in-depth, not a sandbox or a guarantee
+that a file is safe. Isolate parsers and enforce limits at the application boundary.
+
+### Streaming large files
+
+~~~python
+from fileops import iter_csv, iter_jsonl, write_jsonl
+
+for chunk in iter_csv("large.csv", chunk_size=5000):
+    process(chunk)
+
+for chunk in iter_jsonl("events.jsonl", chunk_size=2000):
+    process(chunk)
+~~~
+
+Progress callbacks receive the number of processed records. Return False to cancel.
+
+### Custom processing pipelines
+
+~~~python
+from fileops import ProcessingPipeline
+
+def normalize(source, destination):
+    destination.write_text(
+        source.read_text(encoding="utf-8").strip().lower(),
+        encoding="utf-8",
+    )
+    return destination
+
+result = ProcessingPipeline([normalize]).run("raw.txt", "clean.txt")
+print(result.succeeded, result.steps)
+~~~
