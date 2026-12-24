@@ -1,0 +1,39 @@
+name: Validate Colab notebooks
+
+on:
+  push:
+    paths:
+      - "cookbooks/**/*.ipynb"
+      - ".github/workflows/notebooks.yml"
+  pull_request:
+    paths:
+      - "cookbooks/**/*.ipynb"
+      - ".github/workflows/notebooks.yml"
+
+jobs:
+  validate-notebooks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validate notebook JSON and structure
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          notebooks = sorted(Path("cookbooks").glob("*.ipynb"))
+          if not notebooks:
+              raise SystemExit("No notebooks found")
+
+          for path in notebooks:
+              notebook = json.loads(path.read_text(encoding="utf-8"))
+              assert notebook.get("nbformat") == 4, path
+              assert isinstance(notebook.get("cells"), list) and notebook["cells"], path
+              for cell in notebook["cells"]:
+                  assert cell.get("cell_type") in {"markdown", "code"}, path
+                  assert isinstance(cell.get("source"), list), path
+              print(f"Validated {path}")
+          PY
