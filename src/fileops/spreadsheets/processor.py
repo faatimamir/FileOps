@@ -1,4 +1,4 @@
-""""Spreadsheet and tabular data helpers."""
+"""Spreadsheet and tabular data helpers."""
 
 import csv
 from pathlib import Path
