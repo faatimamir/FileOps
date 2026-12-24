@@ -37,6 +37,10 @@ def main() -> None:
 
     for path in notebooks:
         notebook = nbformat.read(path, as_version=4)
+        # Add stable IDs for current and future nbformat validators.
+        for index, cell in enumerate(notebook.cells):
+            if not cell.get("id"):
+                cell["id"] = f"{path.stem.replace('-', '')}-{index:03d}"
         # CI installs the checked-out package with all extras. Avoid replacing
         # it with the published/default-branch package from inside a notebook.
         for cell in notebook.cells:
