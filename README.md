@@ -345,3 +345,26 @@ safe. Signature checks can be bypassed by polyglot files, active-content heurist
 are incomplete, and antivirus scanning depends on the scanner and its definitions.
 FileOps is not a malware sandbox or an antivirus replacement.
 
+
+
+## Google Colab cookbooks
+
+Try FileOps in your browser with these step-by-step notebooks. Each notebook installs FileOps from this repository and includes runnable examples.
+
+| Cookbook | What you'll learn |
+|---|---|
+| Getting started | Install FileOps, inspect files, load content and validate inputs |
+| CSV and Excel | Clean, filter, profile, compare and export spreadsheet data |
+| PDF, Word and PowerPoint | Extract document text and work with PDF pages |
+| File conversion | Convert structured formats and combine multiple inputs |
+| Validation and uploads | Inspect file signatures, validate JSON and check uploads before processing |
+
+Open a notebook directly in Google Colab:
+
+- [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/faatimamir/FileOps/blob/master/cookbooks/01-getting-started.ipynb) [Getting started](cookbooks/01-getting-started.ipynb)
+- [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/faatimamir/FileOps/blob/master/cookbooks/02-spreadsheets.ipynb) [CSV and Excel](cookbooks/02-spreadsheets.ipynb)
+- [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/faatimamir/FileOps/blob/master/cookbooks/03-documents.ipynb) [PDF, Word and PowerPoint](cookbooks/03-documents.ipynb)
+- [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/faatimamir/FileOps/blob/master/cookbooks/04-conversion.ipynb) [File conversion](cookbooks/04-conversion.ipynb)
+- [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/faatimamir/FileOps/blob/master/cookbooks/05-validation-and-uploads.ipynb) [Validation and uploads](cookbooks/05-validation-and-uploads.ipynb)
+
+The notebooks use temporary Colab storage. Upload your own sample files when prompted, and download any outputs you want to keep before the runtime ends.
