@@ -147,7 +147,7 @@ class FileOps:
             return __import__(module)
         except ImportError as exc:
             raise ImportError(f"This format requires {package}. Install it with: "
-                              f"pip install 'fileops[{extra}]'") from exc
+                              f"pip install --upgrade fileops{extra}]'") from exc
 
     @staticmethod
     def _result(info: FileInfo, *, text: str = "", data: Any = None,
