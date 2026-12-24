@@ -40,4 +40,4 @@ def test_upload_rejects_symlink(tmp_path):
         return
     report = inspect_upload(link)
     assert report["valid"] is False
-    assert any("symbolic-link" in item for item in report["problems"])
+    assert any("symbolic-link" in item.lower() for item in report["problems"])
