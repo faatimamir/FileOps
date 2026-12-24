@@ -34,6 +34,11 @@ def main() -> None:
     combine_parser.add_argument("--output", "-o", required=True)
     combine_parser.add_argument("--overwrite", action="store_true")
 
+    audit_parser = subparsers.add_parser("audit", help="Validate uploads and write a JSON processing report.")
+    audit_parser.add_argument("paths", nargs="+")
+    audit_parser.add_argument("--output", "-o", default="fileops-report.json")
+    audit_parser.add_argument("--max-size", type=int, help="Maximum file size in bytes.")
+
     args = parser.parse_args()
     ops = FileOps()
     try:
@@ -60,6 +65,14 @@ def main() -> None:
         if args.command == "combine":
             from fileops import combine_files
             output = combine_files(args.inputs, args.output, overwrite=args.overwrite)
+            print(output)
+            return
+        if args.command == "audit":
+            import json
+            from fileops import processing_report
+            report = processing_report(args.paths, max_size_bytes=args.max_size)
+            output = Path(args.output)
+            output.write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
             print(output)
             return
 
