@@ -31,7 +31,6 @@ def install_colab_stub() -> None:
 
 def main() -> None:
     install_colab_stub()
-    Path("/content").mkdir(exist_ok=True)
     notebooks = sorted(COOKBOOKS.glob("*.ipynb"))
     if not notebooks:
         raise SystemExit("No cookbook notebooks found.")
