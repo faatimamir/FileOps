@@ -20,6 +20,18 @@ def test_json_to_xml_and_back(tmp_path):
     }
 
 
+def test_json_to_yaml(tmp_path):
+    pytest.importorskip("yaml")
+    source = tmp_path / "data.json"
+    target = tmp_path / "data.yaml"
+    source.write_text('{"name": "Ada", "active": true}', encoding="utf-8")
+
+    FileOps().convert(source, target)
+
+    import yaml
+    assert yaml.safe_load(target.read_text(encoding="utf-8")) == {"name": "Ada", "active": True}
+
+
 def test_html_to_markdown(tmp_path):
     source = tmp_path / "page.html"
     target = tmp_path / "page.md"
@@ -61,6 +73,23 @@ def test_csv_to_excel_and_json(tmp_path):
     assert json.loads(json_path.read_text(encoding="utf-8")) == [{"name": "Ada", "score": "10"}]
 
 
+def test_excel_to_csv_and_json(tmp_path):
+    openpyxl = pytest.importorskip("openpyxl")
+    workbook = openpyxl.Workbook()
+    workbook.active.title = "Sales"
+    workbook.active.append(["name", "amount"])
+    workbook.active.append(["Ada", 10])
+    source = tmp_path / "sales.xlsx"
+    workbook.save(source)
+
+    csv_path, json_path = tmp_path / "sales.csv", tmp_path / "sales.json"
+    FileOps().convert(source, csv_path)
+    FileOps().convert(source, json_path)
+
+    assert csv_path.read_text(encoding="utf-8").splitlines() == ["name,amount", "Ada,10"]
+    assert json.loads(json_path.read_text(encoding="utf-8")) == [{"name": "Ada", "amount": 10}]
+
+
 def test_excel_to_csv_requires_sheet_for_multi_sheet(tmp_path):
     openpyxl = pytest.importorskip("openpyxl")
     workbook = openpyxl.Workbook()
@@ -77,6 +106,21 @@ def test_excel_to_csv_requires_sheet_for_multi_sheet(tmp_path):
         FileOps().convert(source, tmp_path / "out.csv")
 
 
+def test_excel_to_parquet(tmp_path):
+    openpyxl = pytest.importorskip("openpyxl")
+    pytest.importorskip("pyarrow")
+    workbook = openpyxl.Workbook()
+    workbook.active.append(["name", "score"])
+    workbook.active.append(["Ada", 10])
+    source, target = tmp_path / "records.xlsx", tmp_path / "records.parquet"
+    workbook.save(source)
+
+    FileOps().convert(source, target)
+
+    import pyarrow.parquet as pq
+    assert pq.read_table(target).to_pylist() == [{"name": "Ada", "score": 10}]
+
+
 def test_combine_csv_files_to_json(tmp_path):
     first, second = tmp_path / "a.csv", tmp_path / "b.csv"
     first.write_text("name\nAda\n", encoding="utf-8")
@@ -90,6 +134,19 @@ def test_combine_csv_files_to_json(tmp_path):
         {"source_file": "a.csv", "name": "Ada"},
         {"source_file": "b.csv", "name": "Grace"},
     ]
+
+
+def test_combine_text_files(tmp_path):
+    first, second = tmp_path / "a.txt", tmp_path / "b.txt"
+    first.write_text("first", encoding="utf-8")
+    second.write_text("second", encoding="utf-8")
+    output = tmp_path / "combined.md"
+
+    combine_files([first, second], output)
+
+    text = output.read_text(encoding="utf-8")
+    assert "# a.txt" in text and "first" in text
+    assert "# b.txt" in text and "second" in text
 
 
 def test_conversion_pipeline(tmp_path):
@@ -116,15 +173,9 @@ def test_conversion_pipeline_custom_step(tmp_path):
     assert destination.read_text(encoding="utf-8") == "HELLO"
 
 
-def test_parquet_requires_optional_dependency(tmp_path):
-    source = tmp_path / "records.csv"
-    source.write_text("name\nAda\n", encoding="utf-8")
-    target = tmp_path / "records.parquet"
-    try:
-        import pyarrow  # noqa: F401
-    except ImportError:
-        with pytest.raises(ImportError, match="PyArrow"):
-            FileOps().convert(source, target)
-    else:
-        FileOps().convert(source, target)
-        assert target.is_file()
+def test_pipeline_rejects_destination_extension_mismatch(tmp_path):
+    source = tmp_path / "input.txt"
+    source.write_text("hello", encoding="utf-8")
+
+    with pytest.raises(ValueError, match="destination"):
+        ConversionPipeline([".json"]).run(source, tmp_path / "output.csv")
