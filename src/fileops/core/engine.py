@@ -5,8 +5,9 @@ import json
 import xml.etree.ElementTree as ET
 from html.parser import HTMLParser
 from pathlib import Path
-from typing import Any
+from typing import Any, Iterable
 
+from fileops.core.batch import BatchError, BatchResult, collect_paths
 from fileops.core.detector import detect_format, detect_mime_type
 from fileops.core.models import FileInfo, FileResult
 
@@ -23,7 +24,7 @@ class _TextHTMLParser(HTMLParser):
 
 
 class FileOps:
-    """Unified entry point for file inspection and extraction."""
+    """Unified entry point for inspection, extraction, batch processing and conversion."""
 
     def inspect(self, path: str | Path) -> FileInfo:
         """Inspect a file without parsing its contents."""
@@ -81,14 +82,8 @@ class FileOps:
                       for table in document.tables]
             return self._result(info, text="\n".join(paragraphs), tables=tables)
         if fmt == "xlsx":
-            openpyxl = self._optional_import("openpyxl", "excel", "openpyxl")
-            workbook = openpyxl.load_workbook(file_path, read_only=True, data_only=True)
-            sheets = {}
-            try:
-                for sheet in workbook.worksheets:
-                    sheets[sheet.title] = [list(row) for row in sheet.iter_rows(values_only=True)]
-            finally:
-                workbook.close()
+            from fileops.spreadsheets import read_excel
+            sheets = read_excel(file_path)
             return self._result(info, data=sheets, metadata={"sheets": list(sheets)})
         if fmt == "pptx":
             pptx = self._optional_import("pptx", "powerpoint", "python-pptx")
@@ -99,6 +94,52 @@ class FileOps:
             return self._result(info, text="\n".join("\n".join(s) for s in slides),
                                 metadata={"slides": len(slides)})
         raise ValueError(f"Loading is not implemented for format: {fmt}")
+
+    def load_many(self, paths: Iterable[str | Path], *, recursive: bool = False,
+                  pattern: str = "*", on_error: str = "collect") -> BatchResult:
+        """Load multiple files or directories. Errors are collected by default."""
+        if on_error not in {"collect", "raise"}:
+            raise ValueError("on_error must be 'collect' or 'raise'.")
+        batch = BatchResult()
+        for path in collect_paths(paths, recursive=recursive, pattern=pattern):
+            try:
+                batch.results.append(self.load(path))
+            except Exception as exc:
+                if on_error == "raise":
+                    raise
+                batch.errors.append(BatchError(path=path, error_type=type(exc).__name__,
+                                                message=str(exc)))
+        return batch
+
+    def validate(self, path: str | Path, *, parse: bool = True) -> dict[str, Any]:
+        """Check existence, supported format, and optionally whether parsing succeeds."""
+        file_path = Path(path)
+        report: dict[str, Any] = {"path": str(file_path), "valid": False, "checks": {}}
+        report["checks"]["exists"] = file_path.is_file()
+        if not file_path.is_file():
+            report["error"] = "File does not exist."
+            return report
+        try:
+            info = self.inspect(file_path)
+            report["checks"]["supported_format"] = True
+            report["format"] = info.format
+            report["size"] = info.size
+            if parse:
+                self.load(file_path)
+                report["checks"]["parses"] = True
+            report["valid"] = True
+        except Exception as exc:
+            report["checks"].setdefault("supported_format", False)
+            if parse:
+                report["checks"]["parses"] = False
+            report["error"] = str(exc)
+        return report
+
+    def convert(self, source: str | Path, destination: str | Path, *,
+                overwrite: bool = False, sheet_name: str | None = None) -> Path:
+        """Convert a file; sheet_name selects one worksheet for single-table exports."""
+        from fileops.conversion import convert_file
+        return convert_file(source, destination, overwrite=overwrite, sheet_name=sheet_name)
 
     @staticmethod
     def _optional_import(module: str, extra: str, package: str) -> Any:

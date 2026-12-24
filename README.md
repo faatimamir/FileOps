@@ -1,83 +1,148 @@
 # FileOps
 
-**A unified Python toolkit for working with files across formats.**
+**A unified Python toolkit for detecting, reading, extracting, validating, transforming, and exporting files.**
 
-FileOps aims to give Python applications one consistent interface for identifying, reading, extracting, transforming, validating, and exporting files. Install optional format dependencies only when you need them.
+FileOps provides one consistent Python interface for common file workflows. Its core stays lightweight; format-specific parsers are installed as optional dependencies.
 
-> **Status:** Early development (0.1.0). The API and supported formats may change before 1.0.
+> **Status:** Early development (0.1.0). APIs and supported formats may change before 1.0.
 
 ## Installation
 
-```bash
+Install the core package:
+
+\`\`\`bash
 pip install fileops
-```
+\`\`\`
 
-Install optional parsers as needed:
+Install optional parsers for PDF, Word, Excel, PowerPoint, and YAML:
 
-```bash
-pip install "fileops[pdf,word,excel]"
-```
-
-Or install all currently integrated optional parsers:
-
-```bash
+\`\`\`bash
 pip install "fileops[all]"
-```
+\`\`\`
 
 ## Quick start
 
-```python
+\`\`\`python
 from fileops import FileOps
 
 ops = FileOps()
+
+# Inspect and load one file
 info = ops.inspect("report.pdf")
-print(info.format, info.mime_type, info.size)
-
-result = ops.load("notes.txt")
+result = ops.load("report.pdf")
+print(info.format, info.size)
 print(result.text)
-print(result.metadata)
-```
 
-## Initial format support
+# Process a directory; failures are collected without stopping the batch
+batch = ops.load_many(["./incoming"], recursive=True, pattern="*.pdf")
+print(batch.succeeded, batch.failed)
 
-| Format | Support |
+# Validate that a file can be parsed
+print(ops.validate("records.json"))
+
+# Convert supported structured formats
+ops.convert("records.json", "records.csv")
+\`\`\`
+
+## Modules
+
+### 1. Core file processing
+
+- Extension-based format detection and MIME type lookup
+- File inspection: size, name, extension, and detected format
+- Unified loading interface
+- Batch loading of files and directories
+- Recursive directory processing and filename patterns
+- Per-file error collection or fail-fast mode
+- Basic parse validation
+
+### 2. Document processing
+
+- PDF text extraction with page-level text and dimensions
+- PDF page splitting and merging
+- PDF page rotation, including selected pages
+- DOCX paragraph and table extraction
+- PPTX slide text extraction
+- PDF, Word, and PowerPoint parsers are optional
+
+\`\`\`python
+from fileops import extract_pdf_pages, merge_pdfs, split_pdf, rotate_pdf
+
+pages = extract_pdf_pages("report.pdf")
+merge_pdfs(["part-1.pdf", "part-2.pdf"], "combined.pdf")
+split_pdf("report.pdf", "pages/")
+rotate_pdf("report.pdf", "rotated.pdf", degrees=90)
+\`\`\`
+
+### 3. Spreadsheet and data processing
+
+- Read XLSX worksheets as records using the first row as headers
+- Write one or multiple worksheets
+- Clean whitespace, remove empty rows, and deduplicate records
+- Filter records with Python predicates
+- Compare datasets by a unique key (added, removed, and changed rows)
+- Merge CSV files with matching headers
+
+\`\`\`python
+from fileops import clean_rows, compare_rows, read_excel, write_excel
+
+sheets = read_excel("workbook.xlsx")
+cleaned = clean_rows(sheets["Sheet1"], deduplicate=True)
+write_excel({"Cleaned": cleaned}, "cleaned.xlsx")
+
+changes = compare_rows(old_records, new_records, key="record_id")
+\`\`\`
+
+### 4. Conversion and transformation
+
+The initial converter supports JSON, JSONL, CSV, TSV, XML, TXT, and Markdown output where the input can be represented by the selected output format. PDF and DOCX can be extracted to text through the unified loader; XLSX can be loaded as sheet records.
+
+\`\`\`python
+ops.convert("records.json", "records.csv")
+ops.convert("source.xml", "source.json")
+ops.convert("report.pdf", "report.txt")
+\`\`\`
+
+Conversion is explicit rather than universal: unsupported or ambiguous conversions raise a clear error. Existing destination files are not overwritten unless \`overwrite=True\` is supplied.
+
+## Supported formats
+
+| Format | Current capability |
 |---|---|
-| TXT, Markdown | Built-in text extraction |
-| JSON, JSONL | Built-in parsing |
-| CSV, TSV | Built-in row parsing |
-| HTML, XML | Built-in text extraction |
-| YAML | Optional PyYAML |
-| PDF | Optional PyMuPDF |
-| DOCX | Optional python-docx |
-| XLSX | Optional openpyxl |
-| PPTX | Optional python-pptx |
+| TXT, Markdown | Read text |
+| JSON, JSONL | Parse structured data |
+| CSV, TSV | Read tabular records |
+| HTML, XML | Extract text; XML can convert to JSON |
+| YAML | Parse with optional PyYAML |
+| PDF | Extract text and page information; merge, split, rotate |
+| DOCX | Extract paragraphs and tables |
+| XLSX | Read and write worksheets |
+| PPTX | Extract slide text |
 
-Legacy binary formats (DOC, XLS, PPT), OCR, archive extraction, and office-to-PDF conversion are not implemented in this initial version.
+Legacy binary Office formats (DOC, XLS, PPT), OCR, archive extraction, and audio/image processing are outside the current scope.
+
+## CLI
+
+\`\`\`bash
+fileops inspect report.pdf
+fileops extract report.pdf --output report.json
+fileops batch ./incoming --recursive --pattern "*.pdf"
+fileops convert records.json records.csv
+\`\`\`
 
 ## Development
 
-```bash
+\`\`\`bash
 git clone https://github.com/faatimamir/FileOps.git
 cd FileOps
 python -m venv .venv
 pip install -e ".[dev,all]"
 pytest
-```
-
-## Roadmap
-
-- More document and spreadsheet extraction options
-- Metadata and table extraction improvements
-- Data cleaning and schema validation
-- Batch and directory processing
-- Format conversion
-- OCR and image processing
-- Chunking and metadata-preserving RAG exports
-- Expanded CLI workflows
+\`\`\`
 
 ## Security
 
-Treat files from untrusted sources as untrusted input. Applications should set file-size limits, validate inputs, and avoid extracting archives without path-traversal protections.
+Treat files from untrusted sources as untrusted input. Applications should set file-size limits, validate input paths, and apply appropriate access controls when exposing file processing through a service.
 
 ## License
 
@@ -87,3 +152,94 @@ MIT. See [LICENSE](LICENSE).
 
 - [GitHub repository](https://github.com/faatimamir/FileOps)
 - [Issues](https://github.com/faatimamir/FileOps/issues)
+
+
+## Extended conversion tools
+
+FileOps also supports Excel to CSV, JSON and Parquet; CSV to Excel and JSON; JSON to XML and YAML; XML to JSON; HTML to Markdown; Markdown to HTML; and DOCX/PPTX to PDF through LibreOffice.
+
+For a multi-sheet Excel workbook, JSON output includes every sheet. CSV and Parquet require a selected sheet:
+
+~~~python
+ops.convert("workbook.xlsx", "all-sheets.json")
+ops.convert("workbook.xlsx", "sales.csv", sheet_name="Sales")
+ops.convert("workbook.xlsx", "sales.parquet", sheet_name="Sales")
+ops.convert("document.docx", "document.pdf")
+~~~
+
+Install optional dependencies with `pip install "fileops[conversion,parquet,all]"`. DOCX/PPTX to PDF additionally requires LibreOffice installed and available as libreoffice or soffice on PATH.
+
+Combine multiple inputs into one output while preserving source filenames:
+
+~~~python
+from fileops import combine_files
+
+combine_files(["part1.csv", "part2.csv"], "combined.json")
+combine_files(["chapter1.docx", "chapter2.docx"], "book.md")
+~~~
+
+Supported combined outputs are JSON, JSONL, CSV, TSV, TXT and Markdown.
+
+Custom conversion pipelines can chain built-in extensions or user functions:
+
+~~~python
+from fileops import ConversionPipeline
+
+pipeline = ConversionPipeline([".json", ".csv"])
+pipeline.run("source.json", "output.csv")
+
+def uppercase(source, destination):
+    destination.write_text(source.read_text(encoding="utf-8").upper(), encoding="utf-8")
+    return destination
+
+ConversionPipeline([uppercase]).run("input.txt", "output.txt")
+~~~
+
+
+## File intelligence and upload validation
+
+The intelligence module checks file contents instead of trusting the filename alone. It provides signature-based type detection, extension/MIME mismatch warnings, basic corruption and truncation checks, SHA-256 duplicate detection, filesystem metadata, text encoding guesses, JSON Schema validation, custom validation rules, file comparisons and JSON processing reports.
+
+~~~python
+from fileops import (
+    detect_file_type, validate_file, find_duplicates,
+    compare_files, processing_report,
+)
+
+# Inspect the actual content type and compare it with the extension.
+print(detect_file_type("incoming/report.pdf"))
+
+# Validate before passing an upload to the rest of your application.
+result = validate_file("incoming/upload.pdf", max_size_bytes=10_000_000)
+if not result["valid"]:
+    print("Reject upload:", result["problems"])
+
+# Optional JSON Schema validation.
+schema = {
+    "type": "object",
+    "required": ["name", "email"],
+    "properties": {
+        "name": {"type": "string"},
+        "email": {"type": "string", "format": "email"},
+    },
+}
+result = validate_file("incoming/user.json", json_schema=schema)
+
+# Custom rules receive the path and basic inspection information.
+result = validate_file(
+    "incoming/upload.txt",
+    rules=[lambda path, info: "Unexpected file size" if path.stat().st_size > 500_000 else True],
+)
+
+print(find_duplicates(["a.pdf", "copy.pdf", "data.csv"]))
+print(compare_files("old.json", "new.json"))
+report = processing_report(["incoming/a.pdf", "incoming/b.json"])
+~~~
+
+Install JSON Schema support with pip install fileops[schema]. The CLI can create a report:
+
+~~~bash
+fileops audit incoming/* --output upload-report.json --max-size 10000000
+~~~
+
+These checks help an application reject mismatched, malformed, truncated, oversized or duplicate uploads before parsing or indexing them. They are validation signals, not a malware scanner or a guarantee that a file is safe. Keep size limits, authentication, isolated parsing, timeouts and malware scanning where your threat model requires them.

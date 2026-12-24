@@ -2,7 +2,8 @@ name: Tests
 
 on:
   push:
-    branches: [master, main]
+    branches: ['**']
+  workflow_dispatch:
   pull_request:
     branches: [master, main]
 
@@ -18,7 +19,7 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
       - name: Install package and development dependencies
-        run: python -m pip install --upgrade pip && pip install -e '.[dev]'
+        run: python -m pip install --upgrade pip && pip install -e '.[dev,excel,conversion,parquet,schema]'
       - name: Run tests
         run: pytest
       - name: Build distributions
