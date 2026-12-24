@@ -15,7 +15,7 @@ def _optional_import(module: str, extra: str, package: str) -> Any:
     try:
         return __import__(module)
     except ImportError as exc:
-        raise ImportError(f"This conversion requires {package}. Install with: pip install 'fileops[{extra}]'") from exc
+        raise ImportError(f"This conversion requires {package}. Reinstall with: pip install --upgrade fileops{extra}]'") from exc
 
 
 def _records(data: Any) -> list[dict[str, Any]]:
