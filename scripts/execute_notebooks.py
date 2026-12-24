@@ -1,0 +1,59 @@
+"""Execute the Colab cookbooks in a clean CI environment.
+
+The package is installed from the checked-out source before execution. Colab-only
+file pickers/downloads are stubbed so non-interactive examples can run in CI.
+"""
+from __future__ import annotations
+
+import sys
+import types
+from pathlib import Path
+
+import nbformat
+from nbclient import NotebookClient
+
+ROOT = Path(__file__).resolve().parents[2]
+COOKBOOKS = ROOT / "cookbooks"
+
+
+def install_colab_stub() -> None:
+    google = sys.modules.setdefault("google", types.ModuleType("google"))
+    colab = types.ModuleType("google.colab")
+    files = types.SimpleNamespace(
+        upload=lambda: {},
+        download=lambda *_args, **_kwargs: None,
+    )
+    colab.files = files
+    google.colab = colab
+    sys.modules["google.colab"] = colab
+    sys.modules["google.colab.files"] = files
+
+
+def main() -> None:
+    install_colab_stub()
+    notebooks = sorted(COOKBOOKS.glob("*.ipynb"))
+    if not notebooks:
+        raise SystemExit("No cookbook notebooks found.")
+
+    for path in notebooks:
+        notebook = nbformat.read(path, as_version=4)
+        # CI installs the checked-out package with all extras. Avoid replacing
+        # it with the published/default-branch package from inside a notebook.
+        for cell in notebook.cells:
+            if cell.cell_type == "code" and cell.source.lstrip().startswith("%pip install"):
+                cell.source = "# Dependencies are installed by the CI workflow.\n"
+        client = NotebookClient(
+            notebook,
+            timeout=600,
+            kernel_name="python3",
+            allow_errors=False,
+            resources={"metadata": {"path": str(ROOT)}},
+        )
+        client.execute()
+        print(f"PASS: {path.relative_to(ROOT)} ({len(notebook.cells)} cells executed)")
+
+    print(f"Executed all {len(notebooks)} cookbook notebooks successfully.")
+
+
+if __name__ == "__main__":
+    main()
