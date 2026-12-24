@@ -37,7 +37,7 @@ _SIGNATURES: tuple[tuple[bytes, str, str], ...] = (
 _EXTENSION_FORMATS = {
     ".pdf": "pdf", ".png": "png", ".jpg": "jpg", ".jpeg": "jpg",
     ".gif": "gif", ".parquet": "parquet", ".db": "sqlite", ".sqlite": "sqlite",
-    ".gz": "gz", ".rar": "rar", ".7z": "7z", ".exe": "exe",
+    ".gz": "gz", ".rar": "rar", ".7z": "7z", ".zip": "zip", ".exe": "exe",
     ".doc": "ole", ".xls": "ole", ".ppt": "ole",
     ".docx": "docx", ".xlsx": "xlsx", ".pptx": "pptx",
     ".json": "json", ".jsonl": "jsonl", ".xml": "xml",
