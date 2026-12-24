@@ -18,7 +18,7 @@ dependencies = [
   "python-docx>=1.1",
   "python-pptx>=0.6",
   "PyYAML>=6.0",
-  "pyarrow>=16.0",
+  "pyarrow>=19.0",
   "Markdown>=3.6",
   "jsonschema>=4.22",
 ]
