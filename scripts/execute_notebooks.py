@@ -5,6 +5,7 @@ file pickers/downloads are stubbed so non-interactive examples can run in CI.
 """
 from __future__ import annotations
 
+import os
 import sys
 import types
 from pathlib import Path
@@ -30,6 +31,8 @@ def install_colab_stub() -> None:
 
 
 def main() -> None:
+    # Keep the main CI run fast; Office-to-PDF is tested separately where LibreOffice is installed.
+    os.environ["FILEOPS_SKIP_OFFICE_PDF"] = "1"
     install_colab_stub()
     notebooks = sorted(COOKBOOKS.glob("*.ipynb"))
     if not notebooks:
