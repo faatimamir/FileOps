@@ -27,6 +27,12 @@ def main() -> None:
     convert_parser.add_argument("source")
     convert_parser.add_argument("destination")
     convert_parser.add_argument("--overwrite", action="store_true")
+    convert_parser.add_argument("--sheet", help="Worksheet name for Excel-to-CSV/Parquet conversion.")
+
+    combine_parser = subparsers.add_parser("combine", help="Combine multiple files into one output.")
+    combine_parser.add_argument("inputs", nargs="+")
+    combine_parser.add_argument("--output", "-o", required=True)
+    combine_parser.add_argument("--overwrite", action="store_true")
 
     args = parser.parse_args()
     ops = FileOps()
@@ -47,7 +53,13 @@ def main() -> None:
             }, ensure_ascii=False, indent=2, default=str))
             return
         if args.command == "convert":
-            output = ops.convert(args.source, args.destination, overwrite=args.overwrite)
+            output = ops.convert(args.source, args.destination, overwrite=args.overwrite,
+                                 sheet_name=args.sheet)
+            print(output)
+            return
+        if args.command == "combine":
+            from fileops import combine_files
+            output = combine_files(args.inputs, args.output, overwrite=args.overwrite)
             print(output)
             return
 
