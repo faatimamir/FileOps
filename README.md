@@ -41,7 +41,11 @@ print(batch.succeeded, batch.failed)
 print(ops.validate("records.json"))
 
 # Convert supported structured formats
-ops.convert("records.json", "records.csv")
+ops.convert(
+    "records.json",
+    "records.csv",
+    # overwrite=True,  # Uncomment and set to True to replace an existing output.
+)
 \`\`\`
 
 ## Modules
@@ -103,7 +107,7 @@ ops.convert("source.xml", "source.json")
 ops.convert("report.pdf", "report.txt")
 \`\`\`
 
-Conversion is explicit rather than universal: unsupported or ambiguous conversions raise a clear error. Existing destination files are not overwritten unless \`overwrite=True\` is supplied.
+Conversion is explicit rather than universal: unsupported or ambiguous conversions raise a clear error. Existing destination files are protected by default (`overwrite=False`). Leave the `overwrite=True` line commented out (or pass `overwrite=False`) to keep an existing destination file. Uncomment it and set `overwrite=True` only when you intentionally want to replace that file.
 
 ## Supported formats
 
