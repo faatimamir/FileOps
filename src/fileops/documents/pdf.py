@@ -1,4 +1,4 @@
-"""PDF operations backed by optional PyMuPDF."""
+"""PDF operations backed by PyMuPDF."""
 
 from pathlib import Path
 from typing import Iterable
@@ -8,7 +8,7 @@ def _fitz():
     try:
         import fitz
     except ImportError as exc:
-        raise ImportError("PDF operations require PyMuPDF. Install with: pip install 'fileops[pdf]'") from exc
+        raise ImportError("FileOps is missing its required PyMuPDF dependency. Reinstall with: pip install --upgrade fileops") from exc
     return fitz
 
 
