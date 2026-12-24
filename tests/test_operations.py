@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from fileops import FileOps, clean_rows, compare_rows, filter_rows
+from fileops import FileOps, clean_rows, compare_rows, filter_rows, group_rows, join_rows, profile_rows
 
 
 def test_batch_load_collects_success_and_errors(tmp_path):
@@ -103,3 +103,15 @@ def test_compare_rows():
 def test_compare_rows_rejects_duplicate_keys():
     with pytest.raises(ValueError, match="Duplicate key"):
         compare_rows([{"id": 1}, {"id": 1}], [], key="id")
+
+def test_join_rows():
+    result = join_rows([{"id": 1, "name": "Ada"}], [{"id": 1, "score": 9}], on="id")
+    assert result == [{"id": 1, "name": "Ada", "score": 9}]
+
+def test_group_rows_and_profile():
+    rows = [{"team": "A", "score": 2}, {"team": "A", "score": 4}, {"team": "B", "score": 5}]
+    grouped = group_rows(rows, by="team", aggregations={"score": "mean", "team": "count"})
+    assert grouped[0]["score_mean"] == 3
+    profile = profile_rows(rows)
+    assert profile["row_count"] == 3
+    assert profile["profile"]["score"]["numeric"]["max"] == 5
