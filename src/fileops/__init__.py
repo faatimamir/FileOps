@@ -5,6 +5,9 @@ from fileops.core.batch import BatchError, BatchResult
 from fileops.core.engine import FileOps
 from fileops.core.models import FileInfo, FileResult
 from fileops.documents import extract_pdf_pages, merge_pdfs, rotate_pdf, split_pdf
+from fileops.pipelines import PipelineResult, PipelineStepResult, ProcessingPipeline
+from fileops.security import inspect_upload
+from fileops.streaming import ProcessingCancelled, iter_csv, iter_jsonl, write_csv, write_jsonl
 from fileops.intelligence import (
     compare_files, detect_encoding, detect_file_type, extract_metadata,
     find_duplicates, processing_report, validate_file,
@@ -20,6 +23,8 @@ __all__ = [
     "clean_rows", "compare_rows", "filter_rows", "merge_csv_files",
     "read_excel", "write_excel",
     "compare_files", "detect_encoding", "detect_file_type", "extract_metadata",
-    "find_duplicates", "processing_report", "validate_file",
+    "find_duplicates", "processing_report", "validate_file", "inspect_upload",
+    "ProcessingCancelled", "iter_csv", "iter_jsonl", "write_csv", "write_jsonl",
+    "ProcessingPipeline", "PipelineResult", "PipelineStepResult",
 ]
 __version__ = "0.1.0"
