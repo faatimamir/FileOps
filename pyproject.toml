@@ -3,7 +3,7 @@ requires = ["hatchling>=1.24"]
 build-backend = "hatchling.build"
 
 [project]
-name = "fileops"
+name = "fileops-toolkit"
 version = "0.1.1"
 description = "A unified Python toolkit for detecting, reading, extracting, and processing files."
 readme = "README.md"
