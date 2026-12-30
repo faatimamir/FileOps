@@ -49,9 +49,13 @@ def write_excel(data: Mapping[str, Sequence[Mapping[str, Any]]] | Sequence[Mappi
         rows = list(records)
         headers = list(dict.fromkeys(key for record in rows for key in record))
         if headers:
-            worksheet.append(headers)
-            for record in rows:
-                worksheet.append([record.get(header) for header in headers])
+            for values in [headers, *([record.get(header) for header in headers] for record in rows)]:
+                worksheet.append(values)
+                # Keep untrusted spreadsheet text as string cells. openpyxl otherwise
+                # treats values beginning with "=" as formulas when saving the workbook.
+                for cell in worksheet[worksheet.max_row]:
+                    if isinstance(cell.value, str) and cell.value.lstrip().startswith(("=", "+", "-", "@")):
+                        cell.data_type = "s"
     workbook.save(destination)
     return destination
 
