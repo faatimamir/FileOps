@@ -11,16 +11,28 @@ FileOps provides one consistent Python interface for common file workflows. Its 
 Install FileOps and its supported Python format dependencies in one command:
 
 ```bash
-pip install fileops
+pip install fileops-toolkit
 ```
 
 For Google Colab or a direct GitHub install:
 
 ```python
-%pip install -q "git+https://github.com/faatimamir/FileOps.git"
+%pip install -q fileops-toolkit
 ```
 
 The default installation includes Excel, PDF, Word, PowerPoint, YAML, Parquet, Markdown conversion and JSON Schema support. You do not need to install those Python libraries separately. Development tools are available with `pip install -e ".[dev]"`.
+
+The PyPI distribution is named `fileops-toolkit`, while the Python package you import is named `fileops`:
+
+```python
+from fileops import FileOps
+```
+
+For the latest development version directly from GitHub, use:
+
+```bash
+pip install "git+https://github.com/faatimamir/FileOps.git"
+```
 
 ## Quick start
 
@@ -157,7 +169,7 @@ MIT. See [LICENSE](LICENSE).
 ## Links
 
 - [GitHub repository](https://github.com/faatimamir/FileOps)
-- [PyPI package](https://pypi.org/project/fileops/)
+- [PyPI package](https://pypi.org/project/fileops-toolkit/)
 - [Issues](https://github.com/faatimamir/FileOps/issues)
 
 
